@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parkovka ustasi</title>
+<meta name="claude:search" content="Tepadan ko‘rinadigan mashina parkovka o‘yini. Rul, gaz va orqaga tugmalari bilan mashinani belgilangan joyga urilmasdan qo‘yasiz. Ellik bosqich, bir nechta mashina turi.">
+<style>
+:root{--bg:#e8ebe4;--ink:#1d2321;--btn:#fff;--line:#b9c0b4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171c1a;--ink:#e8ebe4;--btn:#2a322f;--line:#46504b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171c1a;--ink:#e8ebe4;--btn:#2a322f;--line:#46504b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;user-select:none;-webkit-user-select:none;overflow:hidden}
+header,nav,.top{width:100%;max-width:640px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#view{flex:1;min-height:0;width:100%;max-width:640px;border-radius:14px;overflow:hidden}
+canvas{display:block}
+#msg{margin:0;min-height:1.3em;font-size:14px;text-align:center}
+button{font:700 24px system-ui,sans-serif;background:var(--btn);color:var(--ink);border:2px solid var(--line);border-radius:14px;height:64px;flex:1;touch-action:none}
+button.on{background:#f4c20d;color:#1d2321}
+.top button{height:38px;font-size:14px}
+nav span{width:12px}
+</style>
+</head>
+<body>
+<header><b id="info"></b><span id="time"></span></header>
+<div class="top"><button id="model">Mashina</button><button id="tilt" aria-pressed="false">Qiyalash</button><button id="first">1-bosqich</button><button id="re">Qayta</button></div>
+<div id="view"></div>
+<p id="msg" role="status"></p>
+<nav>
+<button data-k="l" aria-label="Chapga">◀&#xFE0E;</button><button data-k="r" aria-label="O‘ngga">▶&#xFE0E;</button><button data-k="s" style="font-size:15px;color:#ff5a4d">Tormoz</button>
+<button data-k="b" aria-label="Orqaga">▼</button><button data-k="f" aria-label="Oldinga">▲</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+// s: start, p: joy [x,y,w,h], c: mashinalar [x,y,burchak], w: to‘siqlar [x,y,w,h]
+const L=[{"s":[192,488,0],"p":[325,216,50,104],"c":[[325,133,0],[325,299,0],[203,123,90]],"w":[]},{"s":[155,488,0],"p":[325,290,50,104],"c":[[325,207,0],[325,373,0],[140,157,90]],"w":[]},{"s":[171,488,0],"p":[165,69,52,86],"c":[[118,69,0],[212,69,0],[268,210,0]],"w":[]},{"s":[192,488,0],"p":[325,236,51,107],"c":[[325,152,0],[325,320,0],[234,266,0]],"w":[]},{"s":[161,488,0],"p":[287,71,52,86],"c":[[240,71,0],[334,71,0]],"w":[]},{"s":[211,488,0],"p":[45,70,86,52],"c":[[45,22,90],[45,118,90]],"w":[]},{"s":[218,488,0],"p":[325,235,52,108],"c":[[325,150,0],[325,320,0]],"w":[]},{"s":[180,488,0],"p":[45,80,82,50],"c":[[45,34,90],[45,126,90]],"w":[]},{"s":[158,488,0],"p":[45,70,84,50],"c":[[45,24,90],[45,116,90]],"w":[]},{"s":[182,488,0],"p":[45,80,82,49],"c":[[45,34,90],[45,126,90]],"w":[]},{"s":[135,488,0],"p":[315,80,86,52],"c":[[315,32,90],[315,128,90]],"w":[]},{"s":[137,488,0],"p":[201,78,49,81],"c":[[157,78,0],[245,78,0],[252,358,90]],"w":[[135,390,225,16]]},{"s":[221,488,0],"p":[270,79,47,79],"c":[[227,79,0],[313,79,0],[248,261,0],[95,296,0]],"w":[[0,390,231,16]]},{"s":[117,488,0],"p":[179,66,48,80],"c":[[135,66,0],[223,66,0],[120,189,0],[236,184,0]],"w":[[133,390,227,16]]},{"s":[227,488,0],"p":[45,80,84,50],"c":[[45,33,90],[45,127,90]],"w":[]},{"s":[183,488,0],"p":[150,68,48,80],"c":[[106,68,0],[194,68,0],[251,251,0]],"w":[[134,390,226,16]]},{"s":[145,488,0],"p":[198,73,47,79],"c":[[155,73,0],[241,73,0],[295,211,90],[325,88,90]],"w":[[130,390,230,16]]},{"s":[116,488,0],"p":[165,60,47,79],"c":[[122,60,0],[208,60,0],[97,291,90],[105,148,0]],"w":[[129,390,231,16]]},{"s":[279,488,0],"p":[190,63,46,77],"c":[[148,63,0],[232,63,0],[86,273,0],[74,71,90]],"w":[[0,390,236,16]]},{"s":[205,488,0],"p":[103,70,46,78],"c":[[61,70,0],[145,70,0],[258,86,0]],"w":[[0,390,234,16]]},{"s":[202,488,0],"p":[271,74,48,80],"c":[[227,74,0],[315,74,0],[309,309,0]],"w":[[132,390,228,16]]},{"s":[177,488,0],"p":[174,70,47,78],"c":[[131,70,0],[217,70,0],[110,366,90],[228,300,0]],"w":[[128,390,232,16]]},{"s":[133,488,0],"p":[45,80,83,50],"c":[[45,34,90],[45,126,90]],"w":[]},{"s":[240,488,0],"p":[45,80,80,48],"c":[[45,35,90],[45,125,90],[298,346,90],[170,305,0]],"w":[[0,145,228,16]]},{"s":[212,488,0],"p":[45,80,84,50],"c":[[45,34,90],[45,126,90],[216,64,90]],"w":[]},{"s":[101,488,0],"p":[223,64,46,78],"c":[[181,64,0],[265,64,0],[255,168,90]],"w":[[0,390,235,16]]},{"s":[216,488,0],"p":[315,70,83,50],"c":[[315,24,90],[315,116,90]],"w":[[0,145,218,16]]},{"s":[128,488,0],"p":[233,73,48,81],"c":[[189,73,0],[277,73,0],[156,313,0],[85,393,0]],"w":[[135,390,225,16]]},{"s":[172,488,0],"p":[273,77,48,80],"c":[[229,77,0],[317,77,0],[123,302,90],[97,135,90]],"w":[[0,390,226,16]]},{"s":[101,488,0],"p":[168,79,47,79],"c":[[125,79,0],[211,79,0],[41,161,0],[109,353,0],[321,331,0]],"w":[[130,390,230,16],[0,265,230,16]]},{"s":[158,488,0],"p":[80,60,48,81],"c":[[36,60,0],[124,60,0],[222,282,90],[102,165,90]],"w":[[0,390,225,16]]},{"s":[226,488,0],"p":[45,70,84,51],"c":[[45,23,90],[45,117,90],[166,122,0]],"w":[]},{"s":[164,488,0],"p":[45,80,80,48],"c":[[45,35,90],[45,125,90],[318,121,0],[155,415,0]],"w":[[0,145,226,16]]},{"s":[52,488,0],"p":[243,70,47,78],"c":[[200,70,0],[286,70,0],[44,398,90],[125,315,90],[112,123,0]],"w":[[127,390,233,16],[0,265,233,16]]},{"s":[289,488,0],"p":[81,67,44,75],"c":[[40,67,0],[122,67,0],[195,328,90],[185,159,90],[324,232,90]],"w":[[0,390,242,16],[118,265,242,16]]},{"s":[223,488,0],"p":[315,80,77,46],"c":[[315,37,90],[315,123,90],[239,359,90],[30,208,0],[328,216,90]],"w":[[0,265,237,16],[123,145,237,16]]},{"s":[178,488,0],"p":[143,72,50,83],"c":[[98,72,0],[188,72,0],[320,296,0],[90,388,90]],"w":[[141,390,219,16]]},{"s":[310,488,0],"p":[45,80,80,48],"c":[[45,35,90],[45,125,90],[325,142,90],[129,381,0]],"w":[[132,265,228,16],[0,145,228,16]]},{"s":[209,488,0],"p":[290,68,48,80],"c":[[246,68,0],[334,68,0],[79,334,0]],"w":[[134,390,226,16]]},{"s":[250,488,0],"p":[45,70,78,47],"c":[[45,26,90],[45,114,90],[244,45,90],[233,370,0],[237,240,90]],"w":[[128,265,232,16],[0,145,232,16]]},{"s":[221,488,0],"p":[315,70,78,46],"c":[[315,27,90],[315,113,90],[241,384,90],[77,85,90]],"w":[[126,265,234,16],[0,145,234,16]]},{"s":[259,488,0],"p":[130,80,43,73],"c":[[90,80,0],[170,80,0],[168,171,90],[290,346,0],[271,121,0]],"w":[[114,390,246,16],[0,265,246,16]]},{"s":[74,488,0],"p":[45,70,80,48],"c":[[45,25,90],[45,115,90],[145,401,0],[232,379,90]],"w":[[0,265,227,16],[133,145,227,16]]},{"s":[187,488,0],"p":[315,80,73,43],"c":[[315,39,90],[315,121,90],[309,430,0],[90,324,90]],"w":[[111,265,249,16],[0,145,249,16]]},{"s":[234,488,0],"p":[146,65,41,70],"c":[[108,65,0],[184,65,0],[223,208,0],[241,40,90],[282,201,90],[135,179,90]],"w":[[103,390,257,16],[0,265,257,16]]},{"s":[274,488,0],"p":[160,74,45,76],"c":[[119,74,0],[201,74,0],[95,180,90],[246,157,90],[119,348,90],[303,368,0]],"w":[[0,390,239,16],[121,265,239,16]]},{"s":[225,488,0],"p":[266,80,48,80],"c":[[222,80,0],[310,80,0],[140,61,90],[114,237,90]],"w":[[0,390,229,16],[131,265,229,16]]},{"s":[204,488,0],"p":[124,68,41,70],"c":[[86,68,0],[162,68,0],[315,93,0],[294,229,0],[214,342,90]],"w":[[0,390,255,16],[105,265,255,16],[0,160,255,16]]},{"s":[124,488,0],"p":[315,70,75,44],"c":[[315,28,90],[315,112,90],[52,248,0],[278,414,0],[309,222,90],[312,322,90]],"w":[[0,390,243,16],[117,265,243,16],[0,145,243,16]]},{"s":[208,488,0],"p":[171,74,43,73],"c":[[131,74,0],[211,74,0],[302,202,0],[293,320,90],[37,57,90]],"w":[[0,390,247,16],[113,265,247,16],[0,160,247,16]]}];
+const MODELS=[['Sport',0xb3121f,11,14],['Sedan',0x1f4e79,12,17],['Jip',0x2f3437,14,24]];
+let lv=0,mi=0,car,hold=0,wait=0,hits=0,done=false,chase=true,time=0,me,level,spot;
+const key={};
+const cv=document.createElement('canvas'),x=cv.getContext('2d');$('view').append(cv);
+let W=1,H=1;
+const shade=(c,k)=>`rgb(${[16,8,0].map(n=>Math.min(255,(c>>n&255)*k+(k>1?(k-1)*90:0))|0)})`;
+function path(p){x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=6)x.bezierCurveTo(...p.slice(i,i+6));x.closePath()}
+function grad(w,stops){const g=x.createLinearGradient(-w,0,w,0);stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));return g}
+function rr(X,Y,w,h,r,fill){x.beginPath();x.roundRect(X,Y,w,h,r);x.fillStyle=fill;x.fill()}
+function bodyPath(type){const f=type==2?-27:-28,n=type==2?13:type==1?11:9;
+ path([0,f, n,f,15,f+3,15,-19, 15,-10,13.5,-6,14,4, 14.5,12,15.5,17,14.5,23, 13.5,28,8,28,0,28, -8,28,-13.5,28,-14.5,23, -15.5,17,-14.5,12,-14,4, -13.5,-6,-15,-10,-15,-19, -15,f+3,-n,f,0,f]);return f}
+// salon kesimi: q=0 pastki qism, q=1 tom
+function cabPath(type,q){const e=type==2?24:type==1?19:17,r=type==2?21:type==1?11:10,a=-12+10*q,b=e+(r-e)*q,w=12.5-3*q;
+ x.beginPath();x.roundRect(-w,a,2*w,b-a,6-2*q)}
+// balandlik: mashina qatlam-qatlam chiziladi
+function drawCar(X,Y,a,color,type,steer=0){const H0=type==2?12:type==1?10:9,C0=type==2?10:type==1?8:7;
+ const at=(z,fn)=>{x.save();x.translate(X,Y-z);x.rotate(a);fn();x.restore()};
+ x.save();x.translate(X+4,Y+4);x.rotate(a);x.shadowColor='#000c';x.shadowBlur=14;rr(-14,-27,28,54,10,'#0006');x.restore();
+ for(let z=0;z<=6;z+=.7)at(z,()=>{for(const [u,v] of [[-13.5,-17],[13.5,-17],[-13.5,17],[13.5,17]]){x.save();x.translate(u,v);if(v<0)x.rotate(steer);rr(-3,-6.5,6,13,2.5,z>5.4?'#2a2b2f':'#0d0d0f');x.restore()}});
+ for(let z=3;z<H0;z+=.7)at(z,()=>{bodyPath(type);x.fillStyle=shade(color,z<4.5?.18:.4+.45*(z-3)/(H0-3));x.fill();
+  // orqa chiroq va faralarning yon tomoni
+  if(z>H0-3.5){for(const s of [-1,1]){rr(s*8.5-3.5,26.5,7,2,1,'#c4160f');rr(s*8.5-3,-27.5,6,2,1,'#cfe6f5')}}});
+ at(H0,()=>{const f=bodyPath(type);x.fillStyle=grad(15,[shade(color,.6),shade(color,1),shade(color,1.35),shade(color,1),shade(color,.95),shade(color,.6)]);x.fill();
+  x.strokeStyle='#fff5';x.lineWidth=.6;x.stroke();
+  x.strokeStyle='#0005';for(const s of [-1,1]){x.beginPath();x.moveTo(s*9,-25);x.quadraticCurveTo(s*10.5,-17,s*10,-11);x.stroke()}
+  for(const s of [-1,1]){x.save();x.translate(s*9.5,f+3.5);x.rotate(s*.4);rr(-3.5,-1.6,7,3.2,1.6,'#eaf6ff');x.restore();rr(s*8.5-3.5,24.5,7,2.6,1,'#ff2b22');
+   x.save();x.translate(s*15,-9);x.rotate(s*.25);rr(-2.5,-2,5,4,2,shade(color,.9));x.restore()}});
+ for(let z=0;z<C0;z+=.6)at(H0+z,()=>{const q=z/C0;cabPath(type,q);x.fillStyle=grad(12,['#0b1118','#1d3040',q>.4?'#55778c':'#2e4658','#15222d','#0b1118']);x.fill()});
+ at(H0+C0,()=>{cabPath(type,1);x.fillStyle=grad(10,[shade(color,.65),shade(color,1.1),shade(color,1.5),shade(color,1),shade(color,.7)]);x.fill();x.strokeStyle='#fff6';x.lineWidth=.5;x.stroke()})}
+function load(){try{localStorage.setItem('parkovka-bosqich',lv)}catch(e){}
+ const [X,Y,a]=L[lv].s;car={x:X,y:Y,a:a*Math.PI/180,v:0,t:0};hold=wait=time=0;done=false;
+ $('info').textContent=`Bosqich ${lv+1}/${L.length}, urilishlar: ${hits}`;
+ $('msg').textContent='Mashinani sariq joyga qo‘yib, to‘xtating.'}
+function corners(cx,cy,a,w=30,h=56){const s=Math.sin(a),c=Math.cos(a);
+ return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const u=i*w/2,v=j*h/2;return [cx+u*c-v*s,cy+u*s+v*c]})}
+function overlap(A,B){for(const P of [A,B])for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],nx=b[1]-a[1],ny=a[0]-b[0];
+ const pr=Q=>Q.map(q=>q[0]*nx+q[1]*ny),p=pr(A),q=pr(B);
+ if(Math.max(...p)<Math.min(...q)||Math.max(...q)<Math.min(...p))return false}return true}
+function step(dt){
+ if(done)return;
+ if(wait>0){wait-=dt;if(wait<=0)load();return}
+ time+=dt;$('time').textContent=Math.floor(time)+' s';
+ const g=(key.f?1:0)-(key.b?1:0),s=(key.r?1:0)-(key.l?1:0)||(tiltOn?tilt:0);
+ car.v+=((key.s?0:g*80)-car.v)*Math.min(1,dt*(key.s?12:g?2.5:1.2));car.t+=(s*.6-car.t)*Math.min(1,dt*8);
+ car.a+=car.v/36*Math.tan(car.t)*dt;car.x+=Math.sin(car.a)*car.v*dt;car.y-=Math.cos(car.a)*car.v*dt;
+ const k=corners(car.x,car.y,car.a),l=L[lv];
+ if(k.some(([X,Y])=>X<0||X>360||Y<0||Y>540)||l.c.some(([X,Y,a])=>overlap(k,corners(X,Y,a*Math.PI/180)))||l.w.some(([X,Y,w,h])=>overlap(k,corners(X+w/2,Y+h/2,0,w,h)))){
+  hits++;car.v=0;wait=1;$('msg').textContent='Urildingiz! Bosqich qaytadan boshlanadi.';return}
+ const [px,py,pw,ph]=l.p;
+ hold=k.every(([X,Y])=>Math.abs(X-px)<=pw/2&&Math.abs(Y-py)<=ph/2)&&Math.abs(car.v)<5?hold+dt:0;
+  if(hold>.8){const t=Math.floor(time);
+  if(lv<L.length-1){lv++;load();$('msg').textContent=`Zo‘r! ${t} soniyada o‘tdingiz.`}
+  else{done=true;$('msg').textContent=`Tabriklaymiz, hamma bosqich o‘tildi! Urilishlar: ${hits}`}}}
+let ground;const T=.78;
+function draw(now){const l=L[lv],k=Math.min(W/372,H/(552*T)),r=cv.width/W;
+ x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);x.translate((W-360*k)/2,(H-540*k*T)/2);x.scale(k,k*T);
+ if(!ground){const t=document.createElement('canvas');t.width=t.height=128;const g=t.getContext('2d');g.fillStyle='#474c50';g.fillRect(0,0,128,128);
+  for(let i=0;i<1400;i++){g.fillStyle=i%2?'#ffffff12':'#00000022';g.fillRect(Math.random()*128,Math.random()*128,1.5,1.5)}ground=x.createPattern(t,'repeat')||'#474c50'}
+ x.fillStyle=ground;x.fillRect(0,0,360,540);x.strokeStyle='#d7dbd5';x.lineWidth=5;x.strokeRect(-2,-2,364,544);
+ const [px,py,pw,ph]=l.p,col=hold>0?'#3ccb6c':'#f4c20d';
+ x.fillStyle=col+'2e';x.fillRect(px-pw/2,py-ph/2,pw,ph);x.strokeStyle=col;x.lineWidth=3;x.strokeRect(px-pw/2,py-ph/2,pw,ph);
+ x.fillStyle=col;x.font='700 22px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('P',px,py);
+ const items=l.w.map(([X,Y,w,h])=>[Y+h/2,()=>{for(let z=0;z<=12;z++){const top=z==12;rr(X,Y-z,w,h,3,top?'#e8552f':z?'#9c3018':'#0006');
+   x.fillStyle=top?'#f4f4f4':'#a9a9a9';if(z)for(let i=12;i<w-14;i+=36)x.fillRect(X+i,Y-z,14,h)}}]);
+ l.c.forEach(([X,Y,a],i)=>items.push([Y,()=>drawCar(X,Y,a*Math.PI/180,[0xb9bec4,0x30343c,0xdfe3e6,0x7a1d27][i%4],(i+lv)%3)]));
+ items.push([car.y,()=>drawCar(car.x,car.y,car.a,wait>0?0xff8a80:MODELS[mi][1],mi,car.t)]);
+ items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]())}
+function size(){const v=$('view'),r=Math.min(devicePixelRatio||1,3);W=v.clientWidth||300;H=v.clientHeight||300;
+ cv.width=W*r;cv.height=H*r;cv.style.width=W+'px';cv.style.height=H+'px'}
+addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe($('view'));
+document.querySelectorAll('[data-k]').forEach(b=>{const set=v=>{key[b.dataset.k]=v;b.classList.toggle('on',v)};
+ b.onpointerdown=e=>{e.preventDefault();set(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false);b.oncontextmenu=e=>e.preventDefault()});
+const map={ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r'};
+let tiltOn=false,tilt=0,zero=null;
+function onTilt(e){if(e.gamma==null)return;if(zero===null){zero=e.gamma;$('msg').textContent='Telefonni rul kabi chapga-o‘ngga qiyalang.'}
+ const d=e.gamma-zero;tilt=Math.abs(d)<3?0:Math.max(-1,Math.min(1,d/22))}
+function setTilt(on){tiltOn=on;tilt=0;zero=null;$('tilt').classList.toggle('on',on);$('tilt').setAttribute('aria-pressed',on);
+ removeEventListener('deviceorientation',onTilt);if(on)addEventListener('deviceorientation',onTilt)}
+$('tilt').onclick=async()=>{if(tiltOn){setTilt(false);return}
+ const none=()=>{setTilt(false);$('msg').textContent='Qiyalik sensori bu yerda ishlamadi. Tugmalardan foydalaning.'};
+ const D=window.DeviceOrientationEvent;if(!D)return none();
+ try{if(D.requestPermission&&await D.requestPermission()!=='granted')return none()}catch(e){return none()}
+ setTilt(true);setTimeout(()=>{if(tiltOn&&zero===null)none()},1500)};
+addEventListener('keydown',e=>{if(e.code==='Space'){key.s=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code==='Space')key.s=false});
+addEventListener('keydown',e=>{if(map[e.key]){key[map[e.key]]=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(map[e.key])key[map[e.key]]=false});
+addEventListener('blur',()=>{for(const k in key)key[k]=false});
+$('first').onclick=()=>{lv=0;hits=0;load()};
+$('re').onclick=()=>{if(done){lv=0;hits=0}load()};
+$('model').onclick=()=>{mi=(mi+1)%MODELS.length;$('model').textContent=MODELS[mi][0]};
+let last=performance.now();
+function loop(n){step(Math.min(.033,(n-last)/1000));last=n;draw(n);requestAnimationFrame(loop)}
+$('model').textContent=MODELS[mi][0];
+try{const n=+localStorage.getItem('parkovka-bosqich');if(n>0&&n<L.length)lv=n|0}catch(e){}
+load();size();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
